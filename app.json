@@ -1,0 +1,17 @@
+{
+  "expo": {
+    "name": "RYDO Fleet",
+    "slug": "rydo-fleet",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "pt.rydo.fleet"
+    },
+    "android": {
+      "package": "pt.rydo.fleet"
+    }
+  }
+}
