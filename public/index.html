@@ -1144,6 +1144,15 @@ html{scrollbar-gutter:stable;overflow-x:clip}body,#site,#app{overflow-x:clip}
 .ddok svg{width:14px;height:14px}
 @media(max-width:980px){.ddkpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:560px){.ddkpis{grid-template-columns:1fr}}
+.ddkpi .bar{margin-top:10px;height:6px;border-radius:99px;background:#efe7ea;overflow:hidden}
+.ddkpi .bar>i{display:block;height:100%;border-radius:99px;width:0;animation:ddBar .7s ease forwards}
+@keyframes ddBar{to{width:var(--w)}}
+.ddkpi.ok .bar>i{background:var(--ok)}
+.ddkpi.warn .bar>i{background:var(--warn)}
+.ddkpi.bad .bar>i{background:var(--bad)}
+.ddkpi.miss .bar>i{background:var(--info)}
+.ddcard .hd{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:4px}
+.fdhero{background:linear-gradient(135deg,#fff 0%,#fff7f8 55%,#fce8ec 100%);border:1px solid var(--line);border-radius:18px;padding:18px 18px 8px;box-shadow:var(--shadow);animation:dIn .4s ease both}
 
 @media(max-width:980px){
  .dphero{grid-template-columns:1fr}
@@ -1340,14 +1349,32 @@ V['fleet-vehicles']=()=>{const vf=S.vFilter,va=S.vAssign,vd=S.vDocs;const vIssue
  <div class="vpager"><label class="vsel"><span>Rows</span><select data-act="vrows">${[10,25,50].map(n=>`<option value="${n}" ${S.vRows===n?'selected':''}>${n} rows</option>`).join('')}</select></label><div class="tools"><button class="btn ghost sm" data-act="vpage" data-v="0" ${S.vPage===0?'disabled':''}>First</button><button class="btn ghost sm" data-act="vpage" data-v="${Math.max(0,S.vPage-1)}" ${S.vPage===0?'disabled':''}>Prev</button><span class="mut">Page ${S.vPage+1} / ${pages}</span><button class="btn ghost sm" data-act="vpage" data-v="${Math.min(pages-1,S.vPage+1)}" ${S.vPage>=pages-1?'disabled':''}>Next</button></div></div></div>`};
 V['fleet-documents']=()=>{
  const co=S.coDocs||[];
- const coCnt={Valid:0,Expiring:0,Expired:0,Missing:0};co.forEach(c=>coCnt[dst(c[2])[0]]++);
- const vKeys=[['dua','DUA / registration','Front and back, or rental/leasing + DUA'],['green','Insurance green card','Carta verde for the vehicle'],['policy','Insurance policy','Passenger-transport cover explicit'],['inspection','Periodic inspection','Required if vehicle is over 1 year'],['sticker','TVDE sticker','Required for TVDE in Portugal']];
- const vList=vehicles.filter(v=>match(S.q,v.plate,v.model,v.vin||'',(dv(v.drv)||{}).name||''));
- const vCnt={Valid:0,Expiring:0,Expired:0,Missing:0};vehicles.forEach(v=>vKeys.forEach(k=>vCnt[dst((v.docs||{})[k[0]])[0]]++));
- return `<header><div><h1>Fleet documents</h1><p class="mut">Uber Portugal company / partner papers for ${esc(S.co)}, plus per-vehicle documents.</p></div><div class="tools"><button class="btn sm ghost" data-go="fleet-driver-docs">Driver documents</button><div class="search">${ico('search')}<input data-q placeholder="Search vehicles…" value="${esc(S.q)}"></div><button class="btn sm" data-act="codoc" data-v="0">${ico('plus')} Upload</button></div></header>
- <div class="kp">${[['Valid','ok'],['Expiring','warn'],['Expired','bad'],['Missing','bad']].map(a=>`<div class="k"><span>Company ${a[0].toLowerCase()}</span><b class="num" style="color:var(--${a[1]})">${coCnt[a[0]]}</b></div>`).join('')}${[['Valid','ok'],['Expiring','warn'],['Expired','bad'],['Missing','bad']].map(a=>`<div class="k"><span>Vehicle ${a[0].toLowerCase()}</span><b class="num" style="color:var(--${a[1]})">${vCnt[a[0]]}</b></div>`).join('')}</div>
- <div class="card" style="margin-bottom:14px"><h3>Company / partner papers <small>Uber Portugal</small></h3><p class="mut" style="margin:0 0 8px">Certidão de Registo Comercial · TVDE operator licence · Bank account proof · Civil liability insurance · Personal accident insurance · Owner / board member ID · Fleet passenger insurance summary</p><div class="codocs">${co.map((c,i)=>{const st=dst(c[2]);return `<div class="codoc"><div><b>${c[0]}</b><span class="mut">${c[1]}${c[3]?' · '+esc(c[3]):''}</span></div><span class="chip ${st[1]}">${st[0]}${st[0]==='Expiring'?' · '+c[2]+'d':''}</span><div class="tools"><button class="btn ghost sm" data-act="viewcodoc" data-v="${i}">Check</button><button class="btn ghost sm" data-act="codoc" data-v="${i}">Upload</button></div></div>`}).join('')}</div></div>
- <div class="card"><h3>Per-vehicle documents <small>DUA · green card · policy · inspection · TVDE sticker</small></h3><p class="mut" style="margin:0 0 8px">One row per vehicle. Use Check or Upload on each paper.</p><div class="tblw"><table class="tbl"><thead><tr><th>Vehicle</th><th>Driver</th><th>DUA</th><th>Green card</th><th>Policy</th><th>Inspection</th><th>TVDE sticker</th><th></th></tr></thead><tbody>${vList.length?vList.map(car=>{const d=dv(car.drv);return `<tr><td><b>${esc(car.plate)}</b><div class="mut">${esc(car.model||'')}</div></td><td>${d?esc(d.name):'<span class="mut">Unassigned</span>'} </td>${vKeys.map(k=>{const st=dst((car.docs||{})[k[0]]);return `<td><span class="chip ${st[1]}">${st[0]}</span><div class="tools" style="margin-top:6px;flex-wrap:wrap"><button class="btn ghost sm" data-act="viewvdoc" data-v="${car.id}:${k[0]}">Check</button><button class="btn ghost sm" data-act="upvdoc" data-v="${car.id}:${k[0]}">Upload</button></div></td>`}).join('')}<td></td></tr>`}).join(''):`<tr><td colspan="8" class="empty">No vehicles match</td></tr>`}</tbody></table></div></div>`;
+ const vKeys=[['dua','DUA / registration','Front and back, or rental/leasing + DUA','car'],['green','Insurance green card','Carta verde for the vehicle','shield'],['policy','Insurance policy','Passenger-transport cover explicit','doc'],['inspection','Periodic inspection','Required if vehicle is over 1 year','clock'],['sticker','TVDE sticker','Required for TVDE in Portugal','check']];
+ const coIcons=['doc','shield','wallet','shield','alert','users','car'];
+ const cnt={Valid:0,Expiring:0,Expired:0,Missing:0};
+ co.forEach(c=>cnt[dst(c[2])[0]]++);
+ vehicles.forEach(v=>vKeys.forEach(k=>cnt[dst((v.docs||{})[k[0]])[0]]++));
+ const all=Math.max(1,cnt.Valid+cnt.Expiring+cnt.Expired+cnt.Missing);
+ const pct=n=>Math.round((n/all)*100);
+ const bar=(n,cls)=>`<div class="bar"><i style="--w:${pct(n)}%"></i></div>`;
+ const rows=[];
+ co.forEach((c,i)=>{const st=dst(c[2]);const label=st[0]==='Valid'?'All Valid':st[0]==='Expiring'?'Expiring Soon':st[0];const action=st[0]==='Valid'?`<span class="ddok">${ico('check')} No action needed</span>`:st[0]==='Missing'?`<button class="btn ghost sm" data-act="codoc" data-v="${i}">${ico('mail')} Request</button>`:`<button class="btn ghost sm" data-act="viewcodoc" data-v="${i}">${ico('eye')} Review</button>`;rows.push({icon:coIcons[i%coIcons.length],title:c[0],desc:c[1],chip:st[1],label,count:'1 / 1',action,group:'Company'});});
+ const vTotal=Math.max(1,vehicles.length);
+ vKeys.forEach(k=>{const c={Valid:0,Expiring:0,Expired:0,Missing:0};vehicles.forEach(v=>c[dst((v.docs||{})[k[0]])[0]]++);const issue=c.Expiring?['Expiring',c.Expiring,'warn']:c.Expired?['Expired',c.Expired,'bad']:c.Missing?['Missing',c.Missing,'bad']:['Valid',0,'ok'];const label=issue[0]==='Valid'?'All Valid':issue[1]+' '+(issue[0]==='Expiring'?'Expiring Soon':issue[0]);const countTxt=issue[0]==='Valid'?`${vTotal} / ${vTotal}`:`${issue[1]} / ${vTotal}`;const action=issue[0]==='Valid'?`<span class="ddok">${ico('check')} No action needed</span>`:issue[0]==='Missing'?`<button class="btn ghost sm" data-act="reqvtype" data-v="${k[0]}">${ico('mail')} Request</button>`:`<button class="btn ghost sm" data-act="revvtype" data-v="${k[0]}">${ico('eye')} Review</button>`;rows.push({icon:k[3],title:k[1],desc:k[2],chip:issue[2],label,count:countTxt,action,group:'Vehicle'});});
+ return `<div class="ddpage">
+ <div class="fdhero">
+ <div class="ddhead"><div><h1>Fleet Documents</h1><p class="mut">Company / partner papers and per-vehicle documents for ${esc(S.co)}.</p></div>
+ <div class="tools"><button class="btn sm ghost" data-go="fleet-driver-docs">Driver documents</button><button class="btn sm" data-act="codoc" data-v="0">${ico('plus')} Upload</button></div></div>
+ <div class="ddkpis" style="margin-top:14px">
+  <div class="ddkpi ok"><div><div class="top"><span class="ic">${ico('check')}</span> Valid Documents</div><b class="num">${cnt.Valid}</b><div class="sub">${pct(cnt.Valid)}% of fleet</div>${bar(cnt.Valid)}</div></div>
+  <div class="ddkpi warn"><div><div class="top"><span class="ic">${ico('clock')}</span> Expiring Soon</div><b class="num">${cnt.Expiring}</b><div class="sub">${pct(cnt.Expiring)}% of fleet</div>${bar(cnt.Expiring)}</div></div>
+  <div class="ddkpi bad"><div><div class="top"><span class="ic">${ico('alert')}</span> Expired</div><b class="num">${cnt.Expired}</b><div class="sub">${pct(cnt.Expired)}% of fleet</div>${bar(cnt.Expired)}</div></div>
+  <div class="ddkpi miss"><div><div class="top"><span class="ic">${ico('doc')}</span> Missing</div><b class="num">${cnt.Missing}</b><div class="sub">${pct(cnt.Missing)}% of fleet</div>${bar(cnt.Missing)}</div></div>
+ </div></div>
+ <section class="ddcard"><div class="hd"><div><h3>Document Overview</h3><p class="mut">Company papers and vehicle document types across the fleet.</p></div><button class="btn ghost sm" data-act="fddetails">View Details</button></div>
+ <div class="tblw"><table class="ddtbl"><thead><tr><th>Document Type</th><th>Status</th><th>Count</th><th>Next Action</th></tr></thead>
+ <tbody>${rows.map(r=>`<tr><td><div class="ddtype"><span class="ic">${ico(r.icon)}</span><div><b>${esc(r.title)}</b><span class="mut">${esc(r.group)} · ${esc(r.desc)}</span></div></div></td><td><span class="chip ${r.chip}">${r.label}</span></td><td><b>${r.count}</b></td><td>${r.action}</td></tr>`).join('')}</tbody></table></div>
+ </section></div>`;
 }
 V['fleet-driver-docs']=()=>{
  const keys=[['id','ID document','Government ID or passport','doc'],['licence','Driving licence','Valid EU driving licence','shield'],['tvde','TVDE driver certificate','Required for TVDE in Portugal','check'],['record','Criminal record','Portuguese criminal certificate','alert'],['photo','Profile photo','Driver profile picture','users']];
@@ -1455,6 +1482,9 @@ document.addEventListener('click',e=>{try{const dm=e.target.closest('[data-demo]
  if(a==='viewcodoc'){const i=+v;const row=S.coDocs[i];if(!row)return;const st=dst(row[2]);return modal(row[0],`<p class="mut">${esc(row[1])}</p><dl style="display:grid;grid-template-columns:auto 1fr;gap:8px 16px"><dt class="mut">Status</dt><dd style="margin:0;text-align:right"><span class="chip ${st[1]}">${st[0]}</span></dd><dt class="mut">File</dt><dd style="margin:0;text-align:right">${esc(row[3]||'Not uploaded yet')}</dd><dt class="mut">Company</dt><dd style="margin:0;text-align:right">${esc(S.co)}</dd></dl>`,`<button class="btn ghost" data-act="close">Close</button><button class="btn ghost" data-act="codoc" data-v="${i}">Upload / replace</button><button class="btn" data-act="setcodoc" data-v="${i}">Mark as checked</button>`)}
  if(a==='setcodoc'){const i=+v;const row=S.coDocs[i];if(!row)return;row[2]=365;if(!row[3])row[3]='Verified by fleet owner';close();render();return toast(row[0]+' checked and valid')}
  if(a==='checkdoc'){return showDriver(v,'documents')}
+ if(a==='revvtype'){const hit=vehicles.find(car=>['Expiring','Expired','Missing'].includes(dst((car.docs||{})[v])[0]));if(!hit)return toast('No vehicles need review for this document');const d=dv(hit.drv);if(d)return showDriver(d.id,'documents');return toast('Open Vehicles to review '+hit.plate)}
+ if(a==='reqvtype'){return toast('Document request prepared for '+v+'. Nothing is sent in this preview.')}
+ if(a==='fddetails'){return toast('Company and vehicle papers are listed below')}
  if(a==='revdoctype'){S.q='';S.docType=v;const hit=drivers.find(d=>['Expiring','Expired','Missing'].includes(dst(d.docs[v])[0]));if(hit)return showDriver(hit.id,'documents');return toast('No drivers need review for this document')}
  if(a==='reqdoctype'){return toast('Document request prepared for '+v+'. Nothing is sent in this preview.')}
  if(a==='opendocs'){return showDriver(v,'documents')}
