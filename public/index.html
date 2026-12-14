@@ -1117,6 +1117,16 @@ html{scrollbar-gutter:stable;overflow-x:clip}body,#site,#app{overflow-x:clip}
 .ddkpi{position:relative;overflow:hidden;background:var(--surf);border:1px solid var(--line);border-radius:16px;padding:16px;box-shadow:var(--shadow);display:grid;grid-template-columns:1fr auto;gap:8px;align-items:start;transition:transform .22s ease,box-shadow .22s ease,border-color .22s;animation:dIn .45s ease both}
 .ddkpi:nth-child(1){animation-delay:.05s}.ddkpi:nth-child(2){animation-delay:.1s}.ddkpi:nth-child(3){animation-delay:.15s}.ddkpi:nth-child(4){animation-delay:.2s}
 .ddkpi:hover{transform:translateY(-3px);box-shadow:0 12px 28px #1f151914}
+.ddkpi{cursor:pointer}
+.ddkpi:focus{outline:2px solid var(--acc);outline-offset:2px}
+.ddtbl tbody tr.clk{cursor:pointer}
+.dddrill{display:flex;flex-direction:column;gap:12px;animation:dIn .35s ease both}
+.ddrow{display:grid;grid-template-columns:1.2fr 1fr auto;gap:12px;align-items:center;padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--surf);transition:transform .18s,box-shadow .18s,border-color .18s}
+.ddrow:hover{transform:translateY(-2px);box-shadow:var(--shadow);border-color:#e4c8cf}
+.ddrow .who{gap:10px}
+.ddrow .docs{display:flex;flex-wrap:wrap;gap:8px}
+.ddrow .tools{justify-content:flex-end;flex-wrap:wrap}
+@media(max-width:720px){.ddrow{grid-template-columns:1fr}}
 .ddkpi .top{display:flex;align-items:center;gap:8px;color:var(--mut);font-size:13px;font-weight:600}
 .ddkpi .top .ic{width:28px;height:28px;border-radius:9px;display:grid;place-items:center}
 .ddkpi .top .ic svg{width:15px;height:15px}
@@ -1262,7 +1272,7 @@ const drivers=NAMES.map((n,i)=>{const on=rnd()>.12;const base=ri(95,190);const d
 vehicles.forEach((v,i)=>{if(drivers[i]){v.drv=drivers[i].id;drivers[i].vehicle=v.id}});
 const TR=[];for(let i=0;i<64;i++){const d=pick(drivers.filter(x=>x.status!=='pending'));const a=pick(AREAS);let b=pick(AREAS);if(b===a)b='Baixa';const km=+(2+rnd()*14).toFixed(1);const fare=+(3.4+km*.95+rnd()*3).toFixed(2);const t=new Date(TODAY.getTime()-ri(0,7*24*60)*60000);TR.push({id:'RY-'+(48210+i*7),t,d:d.id,from:a,to:b,km,fare,tip:rnd()<.3?+(ri(1,4)).toFixed(2):0,st:rnd()<.08?'cancelled':'completed',pay:pick(['Card','Cash','Apple Pay','Wallet','MB WAY'])})}
 TR.sort((a,b)=>b.t-a.t);
-const S={days:7,q:'',route:'',dFilter:'all',dSort:['name',1],tFilter:'all',vFilter:'all',vAssign:'all',vDocs:'all',vPage:0,vRows:10,vSel:null,share:20,fee:15,co:'Tejo Mobilidade Lda',coDocs:[['Certidão de Registo Comercial','Certificate of incorporation / company registration',180],['TVDE operator licence','Licença de operador TVDE (IMT) or temporary substitute',55],['Bank account proof','IBAN statement in the company name',200],['Civil liability insurance','Responsabilidade civil de exploração (min €50,000)',40],['Personal accident insurance','Acidentes pessoais (min €15,000)',25],['Owner / board member ID','Citizen card, passport or residence permit',null],['Fleet passenger insurance summary','Company policy covering paid passenger transport',18]],team:[['Marta Duarte','marta@example.com','Owner','Today'],['Pedro Lima','pedro@example.com','Manager','Today'],['Helena Cruz','helena@example.com','Accountant','2 days ago'],['Rafael Nunes','rafael@example.com','Dispatcher','Today']],notif:{docs:true,pay:true,low:true,sum:false},closed:{}};
+const S={days:7,q:'',route:'',docFocus:null,dFilter:'all',dSort:['name',1],tFilter:'all',vFilter:'all',vAssign:'all',vDocs:'all',vPage:0,vRows:10,vSel:null,share:20,fee:15,co:'Tejo Mobilidade Lda',coDocs:[['Certidão de Registo Comercial','Certificate of incorporation / company registration',180],['TVDE operator licence','Licença de operador TVDE (IMT) or temporary substitute',55],['Bank account proof','IBAN statement in the company name',200],['Civil liability insurance','Responsabilidade civil de exploração (min €50,000)',40],['Personal accident insurance','Acidentes pessoais (min €15,000)',25],['Owner / board member ID','Citizen card, passport or residence permit',null],['Fleet passenger insurance summary','Company policy covering paid passenger transport',18]],team:[['Marta Duarte','marta@example.com','Owner','Today'],['Pedro Lima','pedro@example.com','Manager','Today'],['Helena Cruz','helena@example.com','Accountant','2 days ago'],['Rafael Nunes','rafael@example.com','Dispatcher','Today']],notif:{docs:true,pay:true,low:true,sum:false},closed:{}};
 const dv=id=>drivers.find(d=>d.id===id),vh=id=>vehicles.find(v=>v.id===id);
 const dst=d=>d==null?['Missing','bad']:d<0?['Expired','bad']:d<=30?['Expiring','warn']:['Valid','ok'];
 const docFileStore=(obj,key)=>{(obj.docFiles||(obj.docFiles={}));return obj.docFiles};
@@ -1393,27 +1403,47 @@ V['fleet-documents']=()=>{
 }
 V['fleet-driver-docs']=()=>{
  const keys=[['id','ID document','Government ID or passport','doc'],['licence','Driving licence','Valid EU driving licence','shield'],['tvde','TVDE driver certificate','Required for TVDE in Portugal','check'],['record','Criminal record','Portuguese criminal certificate','alert'],['photo','Profile photo','Driver profile picture','users']];
+ const keyMap=Object.fromEntries(keys.map(k=>[k[0],k]));
  const total=Math.max(1,drivers.length);
  const cnt={Valid:0,Expiring:0,Expired:0,Missing:0};
  drivers.forEach(d=>keys.forEach(k=>cnt[dst(d.docs[k[0]])[0]]++));
  const all=cnt.Valid+cnt.Expiring+cnt.Expired+cnt.Missing||1;
  const pct=n=>Math.round((n/all)*100)+'% of fleet';
  const spark=(tone,seed)=>{const c=tone==='ok'?'#14804a':tone==='warn'?'#a96200':tone==='bad'?'#c62828':'#2858c6';const pts=[];let y=20;for(let i=0;i<8;i++){y=Math.max(4,Math.min(28,y+((seed+i)%5)-2));pts.push((i*10)+','+y)}return `<svg class="spark" viewBox="0 0 72 32" preserveAspectRatio="none"><polyline fill="none" stroke="${c}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" points="${pts.join(' ')}"/></svg>`};
- const byKey=keys.map(k=>{const c={Valid:0,Expiring:0,Expired:0,Missing:0};drivers.forEach(d=>c[dst(d.docs[k[0]])[0]]++);const ok=c.Valid;const issue=c.Expiring?['Expiring',c.Expiring,'warn']:c.Expired?['Expired',c.Expired,'bad']:c.Missing?['Missing',c.Missing,'bad']:['Valid',0,'ok'];const label=issue[0]==='Valid'?'All Valid':issue[1]+' '+(issue[0]==='Expiring'?'Expiring Soon':issue[0]);const countTxt=issue[0]==='Valid'?`${total}/${total}`:`${issue[1]}/${total}`;const action=issue[0]==='Valid'?`<span class="ddok">${ico('check')} No action needed</span>`:`<div class="tools"><button class="btn ghost sm" data-act="revdoctype" data-v="${k[0]}">${ico('eye')} View</button><button class="btn sm" data-act="uploaddtype" data-v="${k[0]}">${ico('plus')} Upload</button></div>`;return{key:k[0],title:k[1],desc:k[2],icon:k[3],label,chip:issue[2],countTxt,action,ok,c};});
+ const focus=S.docFocus;
+ if(focus){
+  const status=focus.status||null; const dtype=focus.type||null;
+  const title=dtype?(keyMap[dtype]?keyMap[dtype][1]:dtype)+(status?' · '+status:''):(status==='Expiring'?'Expiring Soon':status)+' documents';
+  const sub=dtype?('Drivers who need attention for '+(keyMap[dtype]?keyMap[dtype][1]:dtype)):'Drivers matching this document status across your fleet.';
+  const matchDoc=(d,k)=>{const st=dst(d.docs[k])[0];if(status)return st===status;return st!=='Valid'};
+  const list=[];
+  drivers.forEach(d=>{
+   const badKeys=(dtype?[dtype]:keys.map(k=>k[0])).filter(k=>matchDoc(d,k));
+   if(!badKeys.length)return;
+   if(S.q&&!match(S.q,d.name,d.phone,(vh(d.vehicle)||{}).plate||''))return;
+   list.push({d,badKeys});
+  });
+  return `<div class="ddpage ddrill">
+   <div class="dcrumb"><button type="button" data-act="docfocusclear">Driver Documents</button><span>\u203a</span><b>${esc(title)}</b></div>
+   <div class="ddhead"><div><h1>${esc(title)}</h1><p class="mut">${esc(sub)}</p></div>
+    <div class="tools"><div class="search">${ico('search')}<input data-q placeholder="Search drivers…" value="${esc(S.q)}"></div><button class="btn sm ghost" data-act="docfocusclear">Back</button></div></div>
+   <div class="kp"><div class="k"><span>Drivers listed</span><b class="num">${list.length}</b></div><div class="k"><span>Status filter</span><b>${esc(status||'Needs attention')}</b></div><div class="k"><span>Document</span><b>${esc(dtype?(keyMap[dtype]?keyMap[dtype][1]:dtype):'All types')}</b></div></div>
+   ${list.length?`<div class="dddrill">${list.map(({d,badKeys})=>{const v=vh(d.vehicle)||{};return `<div class="ddrow"><div class="who clk" data-act="opendocs" data-v="${d.id}"><div class="av">${ini(d.name)}</div><div><b>${esc(d.name)}</b><span class="mut">${esc(d.phone)}${v.plate?' · '+esc(v.plate):''}</span></div></div><div class="docs">${badKeys.map(k=>{const st=dst(d.docs[k]);const lab=keyMap[k]?keyMap[k][1]:k;return `<span class="chip ${st[1]}">${esc(lab)} · ${st[0]}${st[0]==='Expiring'?' · '+d.docs[k]+'d':''}</span>`}).join('')}</div><div class="tools">${badKeys.map(k=>`<button class="btn ghost sm" data-act="viewddoc" data-v="${d.id}:${k}">${ico('eye')} View</button><button class="btn sm" data-act="upddoc" data-v="${d.id}:${k}">${ico('plus')} Upload</button>`).join('')}<button class="btn ghost sm" data-act="opendocs" data-v="${d.id}">Profile</button></div></div>`}).join('')}</div>`:`<div class="card empty">No drivers match this filter.</div>`}
+  </div>`;
+ }
+ const byKey=keys.map(k=>{const c={Valid:0,Expiring:0,Expired:0,Missing:0};drivers.forEach(d=>c[dst(d.docs[k[0]])[0]]++);const issue=c.Expiring?['Expiring',c.Expiring,'warn']:c.Expired?['Expired',c.Expired,'bad']:c.Missing?['Missing',c.Missing,'bad']:['Valid',0,'ok'];const label=issue[0]==='Valid'?'All Valid':issue[1]+' '+(issue[0]==='Expiring'?'Expiring Soon':issue[0]);const countTxt=issue[0]==='Valid'?`${total}/${total}`:`${issue[1]}/${total}`;const focusV=issue[0]==='Valid'?`type:${k[0]}:`:`type:${k[0]}:${issue[0]}`;const action=issue[0]==='Valid'?`<span class="ddok">${ico('check')} No action needed</span>`:`<div class="tools"><button class="btn ghost sm" data-act="docfocus" data-v="${focusV}">${ico('eye')} View drivers</button><button class="btn sm" data-act="docfocus" data-v="${focusV}">${ico('plus')} Upload</button></div>`;return{key:k[0],title:k[1],desc:k[2],icon:k[3],label,chip:issue[2],countTxt,action,issue:issue[0],focusV};});
  return `<div class="ddpage">
- <div class="ddhead"><div><h1>Driver Documents</h1><p class="mut">Track and manage driver documents across your fleet.</p></div>
+ <div class="ddhead"><div><h1>Driver Documents</h1><p class="mut">Click a status or document type to see which drivers need action. You can upload papers for them.</p></div>
  <select class="ddsel">${[['7','Last 7 days'],['30','Last 30 days'],['90','Last 90 days']].map(([v,l])=>`<option value="${v}" ${String(S.days)===v?'selected':''}>${l}</option>`).join('')}</select></div>
  <div class="ddkpis">
-  <div class="ddkpi ok"><div><div class="top"><span class="ic">${ico('check')}</span> Valid Documents</div><b class="num">${cnt.Valid}</b><div class="sub">${pct(cnt.Valid)}</div></div>${spark('ok',2)}</div>
-  <div class="ddkpi warn"><div><div class="top"><span class="ic">${ico('clock')}</span> Expiring Soon</div><b class="num">${cnt.Expiring}</b><div class="sub">${pct(cnt.Expiring)}</div></div>${spark('warn',5)}</div>
-  <div class="ddkpi bad"><div><div class="top"><span class="ic">${ico('alert')}</span> Expired</div><b class="num">${cnt.Expired}</b><div class="sub">${pct(cnt.Expired)}</div></div>${spark('bad',8)}</div>
-  <div class="ddkpi miss"><div><div class="top"><span class="ic">${ico('doc')}</span> Missing</div><b class="num">${cnt.Missing}</b><div class="sub">${pct(cnt.Missing)}</div></div>${spark('miss',11)}</div>
+  <div class="ddkpi ok" role="button" tabindex="0" data-act="docfocus" data-v="status:Valid"><div><div class="top"><span class="ic">${ico('check')}</span> Valid Documents</div><b class="num">${cnt.Valid}</b><div class="sub">${pct(cnt.Valid)} · click to view</div></div>${spark('ok',2)}</div>
+  <div class="ddkpi warn" role="button" tabindex="0" data-act="docfocus" data-v="status:Expiring"><div><div class="top"><span class="ic">${ico('clock')}</span> Expiring Soon</div><b class="num">${cnt.Expiring}</b><div class="sub">${pct(cnt.Expiring)} · click to view</div></div>${spark('warn',5)}</div>
+  <div class="ddkpi bad" role="button" tabindex="0" data-act="docfocus" data-v="status:Expired"><div><div class="top"><span class="ic">${ico('alert')}</span> Expired</div><b class="num">${cnt.Expired}</b><div class="sub">${pct(cnt.Expired)} · click to view</div></div>${spark('bad',8)}</div>
+  <div class="ddkpi miss" role="button" tabindex="0" data-act="docfocus" data-v="status:Missing"><div><div class="top"><span class="ic">${ico('doc')}</span> Missing</div><b class="num">${cnt.Missing}</b><div class="sub">${pct(cnt.Missing)} · click to view</div></div>${spark('miss',11)}</div>
  </div>
- <section class="ddcard"><h3>Document Overview</h3><p class="mut">Status by document type across all drivers.</p>
+ <section class="ddcard"><h3>Document Overview</h3><p class="mut">Click a row to open the drivers who need that paper.</p>
  <div class="tblw"><table class="ddtbl"><thead><tr><th>Document Type</th><th>Status</th><th>Count</th><th>Next Action</th></tr></thead>
- <tbody>${byKey.map(r=>`<tr><td><div class="ddtype"><span class="ic">${ico(r.icon)}</span><div><b>${r.title}</b><span class="mut">${r.desc}</span></div></div></td><td><span class="chip ${r.chip}">${r.label}</span></td><td><b>${r.countTxt}</b></td><td>${r.action}</td></tr>`).join('')}</tbody></table></div>
- <p class="mut" style="margin:14px 0 0">Tip: open a driver to check or replace individual papers.</p>
- <div class="tools" style="margin-top:10px"><button class="btn sm ghost" data-go="fleet-drivers">View drivers</button><button class="btn sm ghost" data-go="fleet-documents">Fleet documents</button></div>
+ <tbody>${byKey.map(r=>`<tr class="clk" data-act="docfocus" data-v="${r.focusV}"><td><div class="ddtype"><span class="ic">${ico(r.icon)}</span><div><b>${r.title}</b><span class="mut">${r.desc}</span></div></div></td><td><span class="chip ${r.chip}">${r.label}</span></td><td><b>${r.countTxt}</b></td><td>${r.action}</td></tr>`).join('')}</tbody></table></div>
  </section></div>`;
 }
 
@@ -1500,8 +1530,10 @@ document.addEventListener('click',e=>{try{const dm=e.target.closest('[data-demo]
  if(a==='revvtype'){const hit=vehicles.find(car=>['Expiring','Expired','Missing'].includes(dst((car.docs||{})[v])[0]));if(!hit)return toast('No vehicles need review for this document');const d=dv(hit.drv);if(d)return showDriver(d.id,'documents');return toast('Open Vehicles to review '+hit.plate)}
  if(a==='reqvtype'){const hit=vehicles.find(car=>['Expiring','Expired','Missing'].includes(dst((car.docs||{})[v])[0]))||vehicles[0];if(!hit)return toast('No vehicle found');const d=dv(hit.drv);if(d){showDriver(d.id,'documents');setTimeout(()=>{const btn=document.querySelector(`[data-act="upvdoc"][data-v="${hit.id}:${v}"]`);if(btn)btn.click();},0);return}const inp=document.createElement('input');inp.type='file';inp.accept='image/*,.pdf';inp.onchange=()=>{const f=inp.files&&inp.files[0];if(!f)return;if(!hit.docs)hit.docs={};const store=docFileStore(hit,v);if(store[v]&&store[v].url)URL.revokeObjectURL(store[v].url);store[v]={name:f.name,type:f.type,url:URL.createObjectURL(f)};hit.docs[v]=365;render();toast(v+' uploaded for '+hit.plate)};inp.click();return}
  if(a==='fddetails'){return toast('Company and vehicle papers are listed below')}
- if(a==='revdoctype'){S.q='';S.docType=v;const hit=drivers.find(d=>['Expiring','Expired','Missing'].includes(dst(d.docs[v])[0]));if(hit)return showDriver(hit.id,'documents');return toast('No drivers need review for this document')}
- if(a==='uploaddtype'){const hit=drivers.find(d=>['Expiring','Expired','Missing'].includes(dst(d.docs[v])[0]))||drivers[0];if(!hit)return;showDriver(hit.id,'documents');setTimeout(()=>{const btn=document.querySelector(`[data-act="upddoc"][data-v="${hit.id}:${v}"]`);if(btn)btn.click();},0);return}
+ if(a==='revdoctype'){S.docFocus={type:v,status:null};S.q='';if(location.hash.slice(1)!=='fleet-driver-docs')location.hash='fleet-driver-docs';else render();return}
+ if(a==='docfocus'){const parts=String(v).split(':');S.q='';if(parts[0]==='status'){S.docFocus={status:parts[1],type:null}}else if(parts[0]==='type'){S.docFocus={type:parts[1],status:parts[2]||null}}else{S.docFocus={status:v,type:null}}if(location.hash.slice(1)!=='fleet-driver-docs')location.hash='fleet-driver-docs';else render();return}
+ if(a==='docfocusclear'){S.docFocus=null;S.q='';return render()}
+ if(a==='uploaddtype'){S.docFocus={type:v,status:null};S.q='';if(location.hash.slice(1)!=='fleet-driver-docs')location.hash='fleet-driver-docs';else render();return}
  if(a==='reqdoctype'){return toast('Document request prepared for '+v+'. Nothing is sent in this preview.')}
  if(a==='opendocs'){return showDriver(v,'documents')}
  if(a==='editdrv'){const d=dv(v);if(!d)return;return modal('Edit profile · '+d.name,`<p class="mut">Update contact details for this driver.</p><label class="field"><span>Full name</span><input id="edN" value="${esc(d.name)}"></label><label class="field"><span>Phone</span><input id="edP" value="${esc(d.phone)}"></label>`,`<button class="btn ghost" data-act="close">Cancel</button><button class="btn" data-act="savedrv" data-v="${d.id}">Save</button>`)}
