@@ -818,6 +818,8 @@ html{scrollbar-gutter:stable;overflow-x:clip}body,#site,#app{overflow-x:clip}
 .b-hshead h2{font:700 clamp(30px,4vw,58px)/1.02 var(--head);letter-spacing:-.04em;margin:0;max-width:16ch;color:#0a0a0a}
 .b-hshead .b-eye{color:#6b6b6b}
 .b-hsrow{display:flex;gap:26px;padding:0 max(24px,calc((100vw - 1200px)/2 + 24px));will-change:transform;width:max-content}
+.b-hp{transition:transform .35s ease,opacity .35s ease,box-shadow .35s ease}
+.b-hp.on{box-shadow:0 44px 90px -48px #000,0 0 0 1px #b3243b55}
 .b-hp{flex:none;width:min(62vw,760px);background:#0a0a0a;color:#fff;border-radius:18px;overflow:hidden;display:grid;grid-template-rows:auto auto;box-shadow:0 40px 80px -50px #000}
 .b-hpi{background:#161616;overflow:hidden;aspect-ratio:16/8.5}.b-hpi img{display:block;width:100%;height:100%;object-fit:cover;object-position:top left;transition:transform .8s cubic-bezier(.2,.7,.2,1)}
 .b-hp:hover .b-hpi img{transform:scale(1.04)}
@@ -2254,7 +2256,7 @@ const mq=$$('.b-mqr'),mqs=$('.b-mq'),tr=$('#hsTrack'),row=$('#hsRow'),pr=$('#hsP
 const cl=x=>Math.max(0,Math.min(1,x));
 function f(){raf=0;const H=innerHeight;
  if(mqs){const r=mqs.getBoundingClientRect();if(r.bottom>-100&&r.top<H+100){const p=(H-r.top)/(H+r.height);mq.forEach(m=>{const d=+m.dataset.x,w=m.scrollWidth-innerWidth;m.style.transform='translateX('+(d<0?-p*w*.9:(-(1-p)*w*.9)).toFixed(1)+'px)'})}}
- if(tr&&row){const r=tr.getBoundingClientRect(),p=cl(-r.top/Math.max(1,r.height-H)),max=Math.max(0,row.scrollWidth-innerWidth);}}
+ if(tr&&row){const r=tr.getBoundingClientRect(),p=cl(-r.top/Math.max(1,r.height-H)),max=Math.max(0,row.scrollWidth-innerWidth);row.style.transform='translate3d('+(-max*p).toFixed(2)+'px,0,0)';if(pr)pr.style.transform='scaleX('+p.toFixed(4)+')';const cards=row.children,n=cards.length;if(n){const idx=Math.min(n-1,Math.floor(p*(n-.0001)));for(let i=0;i<n;i++){cards[i].classList.toggle('on',i===idx);cards[i].style.opacity=i===idx?'1':'.72';cards[i].style.transform=i===idx?'scale(1)':'scale(.985)'}}}}
 function on(){if(!raf)raf=requestAnimationFrame(f)}
 addEventListener('scroll',on,{passive:true});addEventListener('resize',on);f()})();
 /* ---- v23: normal-scroll requirements: reveal, tick, road ---- */
