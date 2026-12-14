@@ -1,0 +1,7 @@
+{
+  "framework": null,
+  "installCommand": "echo skip",
+  "buildCommand": "node scripts/export-web.js",
+  "outputDirectory": "public",
+  "cleanUrls": true
+}

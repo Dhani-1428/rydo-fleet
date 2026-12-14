@@ -1,5 +1,14 @@
 # RYDO Fleet (Expo Go)
 
+## Website (Vercel)
+The marketing site and fleet panel are static HTML exported from `src/appHtml.js` into `public/index.html`.
+
+```bash
+node scripts/export-web.js
+```
+
+Deploy on Vercel with **Root Directory** = this repo. `vercel.json` builds `public/` and serves it. Do not set the entry to `index.js` (that file is only for Expo Go).
+
 ## Run it on your phone
 1. Install Node.js 22.13 or newer (LTS) on your computer.
 2. Install or update **Expo Go** on your phone. This project targets Expo SDK 58.
